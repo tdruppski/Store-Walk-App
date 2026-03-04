@@ -56,7 +56,7 @@ Supabase provides your database and image storage.
 
 ## Step 2: Set Up Google Cloud Project
 
-Google Cloud provides OAuth login, Vision AI, and Sheets export.
+Google Cloud provides OAuth login, Sheets export, and Gemini AI.
 
 ### Create a project
 
@@ -69,18 +69,24 @@ Google Cloud provides OAuth login, Vision AI, and Sheets export.
 
 In the Google Cloud Console, go to **APIs & Services > Library** and enable each of these:
 
-1. Search for **"Cloud Vision API"** → click it → click **"Enable"**
+1. Search for **"Generative Language API"** → click it → click **"Enable"**
 2. Search for **"Google Sheets API"** → click it → click **"Enable"**
 3. Search for **"Google Drive API"** → click it → click **"Enable"**
 
-### Get the Vision API key
+### Get the Gemini API key
 
+The easiest way to get a Gemini API key:
+
+1. Go to [aistudio.google.com](https://aistudio.google.com)
+2. Click **"Get API Key"** in the left sidebar
+3. Click **"Create API key"** and select your `store-walk` project
+4. Copy the key — this is `GEMINI_API_KEY`
+
+Alternatively, in Google Cloud Console:
 1. Go to **APIs & Services > Credentials**
 2. Click **"+ Create Credentials" > "API key"**
-3. Copy the key — this is `GOOGLE_CLOUD_VISION_API_KEY`
-4. (Recommended) Click **"Edit API key"** and restrict it to:
-   - **API restrictions:** Cloud Vision API only
-   - This prevents misuse if the key is ever leaked
+3. Copy the key
+4. (Recommended) Click **"Edit API key"** and restrict it to the Generative Language API
 
 ---
 
@@ -187,8 +193,8 @@ On Windows PowerShell:
    NEXTAUTH_URL=http://localhost:3000
    NEXTAUTH_SECRET=<generate a random string — see below>
 
-   # Google Cloud Vision (from Step 2)
-   GOOGLE_CLOUD_VISION_API_KEY=AIzaSy...
+   # Google Gemini (from Step 2)
+   GEMINI_API_KEY=AIzaSy...
 
    # Google Sheets (from Step 4)
    GOOGLE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
@@ -231,8 +237,9 @@ You should see the login page. Click "Sign in with Google" to test.
 3. Enter a store name and tap "Start Capturing"
 4. Take a photo (or upload one from your library)
 5. Tap "Finish Walk"
-6. On the walk detail page, tap "Analyze All" to run AI processing
-7. Once processed, tap "Download CSV" or "Google Sheets" to export
+6. On the walk detail page, tap "Analyze All" to run AI analysis
+7. Review the extracted products — tap "Edit" on any product to correct details
+8. Tap "Google Sheets" to export product data to a new Sheet, or "Download CSV"
 
 ---
 
@@ -299,9 +306,10 @@ The app will now appear on the home screen like a native app.
 - Check that the Supabase URL in your env matches your project
 
 ### AI Analysis fails
-- Verify your Vision API key is correct
-- Make sure the Cloud Vision API is enabled in Google Cloud Console
-- Check the API key restrictions — it should allow Cloud Vision API
+- Verify your Gemini API key is correct
+- Make sure the Generative Language API is enabled in Google Cloud Console
+- Check the API key restrictions — it should allow the Generative Language API
+- If you see "quota exceeded" errors, check your Gemini API quota in the Cloud Console
 
 ### Google Sheets export fails
 - Verify the Sheets API and Drive API are enabled

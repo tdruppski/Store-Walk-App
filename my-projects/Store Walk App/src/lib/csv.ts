@@ -1,21 +1,6 @@
 // CSV export utility — no external dependencies needed
 
-interface ExportData {
-  storeName: string;
-  walkDate: string;
-  walkNotes: string;
-  images: Array<{
-    imageName: string;
-    capturedAt: string;
-    latitude: string;
-    longitude: string;
-    notes: string;
-    detectedObjects: string;
-    detectedPrices: string;
-    sceneLabels: string;
-    fullText: string;
-  }>;
-}
+import type { ExportData } from "./sheets";
 
 function escapeCsvField(field: string): string {
   if (field.includes(",") || field.includes('"') || field.includes("\n")) {
@@ -28,30 +13,32 @@ export function buildCsv(data: ExportData): string {
   const headers = [
     "Store",
     "Walk Date",
+    "Product Name",
+    "Brand",
+    "Price",
+    "Size",
+    "Category",
+    "Shelf Position",
+    "Notes",
     "Image #",
-    "Captured At",
     "Latitude",
     "Longitude",
-    "Notes",
-    "Detected Objects",
-    "Prices Found",
-    "Scene Labels",
-    "Full OCR Text",
   ];
 
-  const rows = data.images.map((img, index) =>
+  const rows = data.products.map((p) =>
     [
       data.storeName,
       data.walkDate,
-      String(index + 1),
-      img.capturedAt,
-      img.latitude,
-      img.longitude,
-      img.notes,
-      img.detectedObjects,
-      img.detectedPrices,
-      img.sceneLabels,
-      img.fullText,
+      p.productName,
+      p.brand,
+      p.price,
+      p.size,
+      p.category,
+      p.shelfPosition,
+      p.notes,
+      String(p.imageNumber),
+      p.latitude,
+      p.longitude,
     ]
       .map(escapeCsvField)
       .join(",")

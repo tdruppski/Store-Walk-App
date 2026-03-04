@@ -6,12 +6,23 @@ import { redirect, useParams } from "next/navigation";
 import Link from "next/link";
 import AIResultsCard from "@/components/AIResultsCard";
 
+interface Product {
+  name: string;
+  brand: string;
+  price: string;
+  size: string;
+  category: string;
+  shelfPosition: string;
+  quantity: number | null;
+  notes: string;
+}
+
 interface ShelfAnalysis {
-  detectedText: string[];
-  detectedObjects: Array<{ name: string; confidence: number }>;
-  labels: Array<{ name: string; confidence: number }>;
-  pricesTags: Array<{ text: string }>;
-  fullText: string;
+  products: Product[];
+  shelfDescription: string;
+  totalProductCount: number;
+  storeSection: string;
+  rawText: string;
 }
 
 interface WalkImage {

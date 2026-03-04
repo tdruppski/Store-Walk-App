@@ -265,31 +265,36 @@ function DetailScreen() {
           <p className="text-sm text-gray-700 mb-1">Aisle 3 - cereal section</p>
           <p className="text-[10px] text-gray-400">GPS: 33.4484, -112.0740</p>
           <div className="bg-gray-50 rounded-lg p-3 mt-2 space-y-3">
-            <div>
-              <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Prices Detected</h4>
-              <div className="flex flex-wrap gap-1">
-                {["$3.99", "$4.49", "$5.29", "$2.99", "$6.49"].map((price, i) => (
-                  <span key={i} className="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full font-medium">{price}</span>
-                ))}
-              </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-purple-700">5 products found</span>
+              <span className="text-[10px] text-gray-400">Grocery - Breakfast</span>
             </div>
-            <div>
-              <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Objects Detected</h4>
-              <div className="flex flex-wrap gap-1">
-                {[["Packaged goods", 94], ["Shelf", 91], ["Price tag", 87], ["Box", 82]].map(([name, conf], i) => (
-                  <span key={i} className="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full">
-                    {name} <span className="text-blue-500">{conf}%</span>
-                  </span>
-                ))}
-              </div>
+            <div className="flex flex-wrap gap-1">
+              {["$3.99", "$4.49", "$5.29", "$2.99", "$6.49"].map((price, i) => (
+                <span key={i} className="bg-green-100 text-green-800 text-[10px] px-2 py-0.5 rounded-full font-medium">{price}</span>
+              ))}
             </div>
-            <div>
-              <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Scene Labels</h4>
-              <div className="flex flex-wrap gap-1">
-                {["Grocery store", "Retail", "Shelf", "Supermarket", "Food"].map((label, i) => (
-                  <span key={i} className="bg-gray-200 text-gray-700 text-[10px] px-2 py-0.5 rounded-full">{label}</span>
-                ))}
-              </div>
+            <div className="space-y-2">
+              {[
+                { name: "Cheerios Original 18oz", brand: "General Mills", price: "$3.99", size: "18 oz" },
+                { name: "Frosted Flakes Family Size", brand: "Kellogg's", price: "$5.29", size: "24 oz" },
+                { name: "Honey Nut Cheerios", brand: "General Mills", price: "$4.49", size: "15.4 oz" },
+              ].map((p, i) => (
+                <div key={i} className="bg-white rounded-lg border border-gray-100 p-2.5">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-xs font-medium text-gray-900">{p.name}</p>
+                      <p className="text-[10px] text-gray-500">{p.brand}</p>
+                    </div>
+                    <span className="text-xs font-semibold text-green-700">{p.price}</span>
+                  </div>
+                  <div className="flex gap-3 mt-1">
+                    <span className="text-[10px] text-gray-400">{p.size}</span>
+                    <span className="text-[10px] text-gray-400">Cereal</span>
+                    <span className="text-[10px] text-gray-400">top shelf</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
