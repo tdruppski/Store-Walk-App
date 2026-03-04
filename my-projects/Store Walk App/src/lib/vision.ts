@@ -107,10 +107,10 @@ export async function analyzeShelfImage(
     confidence: Math.round(label.score * 100),
   }));
 
-  // Extract price-like patterns from text
-  const pricePattern = /\$?\d+[.,]\d{2}/g;
+  // Extract price-like patterns from text (handles $5, $3.5, $4.99, 2,99, etc.)
+  const pricePattern = /\$\d+(?:[.,]\d{1,2})?|\d+[.,]\d{2}/g;
   const priceMatches = fullText.match(pricePattern) || [];
-  const pricesTags = priceMatches.map((text) => ({ text }));
+  const pricesTags = [...new Set(priceMatches)].map((text) => ({ text }));
 
   return {
     detectedText,

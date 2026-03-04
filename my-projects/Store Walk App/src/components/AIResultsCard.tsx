@@ -13,7 +13,7 @@ interface ShelfAnalysis {
 interface AIResultsCardProps {
   aiData: ShelfAnalysis;
   imageId: string;
-  onUpdate?: (imageId: string, updatedData: ShelfAnalysis) => void;
+  onUpdate?: (imageId: string, updatedData: ShelfAnalysis) => Promise<boolean>;
 }
 
 export default function AIResultsCard({
@@ -24,16 +24,33 @@ export default function AIResultsCard({
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editedText, setEditedText] = useState(aiData.fullText);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
 
-  const handleSaveEdit = () => {
-    if (onUpdate) {
-      onUpdate(imageId, { ...aiData, fullText: editedText });
+  const handleSaveEdit = async () => {
+    if (!onUpdate) return;
+    setSaving(true);
+    setSaveError(false);
+
+    const success = await onUpdate(imageId, { ...aiData, fullText: editedText });
+
+    setSaving(false);
+    if (success) {
+      setEditing(false);
+      setIsEdited(true);
+    } else {
+      setSaveError(true);
     }
-    setEditing(false);
   };
 
   return (
     <div className="bg-gray-50 rounded-lg p-3 mt-2 space-y-3">
+      {/* Edited indicator */}
+      {isEdited && (
+        <p className="text-[10px] text-amber-600 font-medium">Manually edited</p>
+      )}
+
       {/* Prices */}
       {aiData.pricesTags.length > 0 && (
         <div>
@@ -107,23 +124,35 @@ export default function AIResultsCard({
                 <div className="space-y-2">
                   <textarea
                     value={editedText}
-                    onChange={(e) => setEditedText(e.target.value)}
+                    onChange={(e) => {
+                      setEditedText(e.target.value);
+                      setSaveError(false);
+                    }}
                     rows={6}
-                    className="w-full text-xs border border-gray-300 rounded p-2 font-mono"
+                    disabled={saving}
+                    className="w-full text-xs border border-gray-300 rounded p-2 font-mono disabled:opacity-50"
                   />
+                  {saveError && (
+                    <p className="text-xs text-red-600">
+                      Failed to save. Please try again.
+                    </p>
+                  )}
                   <div className="flex gap-2">
                     <button
                       onClick={handleSaveEdit}
-                      className="text-xs bg-blue-600 text-white px-3 py-1 rounded"
+                      disabled={saving}
+                      className="text-xs bg-blue-600 text-white px-3 py-1 rounded disabled:opacity-50"
                     >
-                      Save
+                      {saving ? "Saving..." : "Save"}
                     </button>
                     <button
                       onClick={() => {
                         setEditedText(aiData.fullText);
                         setEditing(false);
+                        setSaveError(false);
                       }}
-                      className="text-xs text-gray-500 px-3 py-1"
+                      disabled={saving}
+                      className="text-xs text-gray-500 px-3 py-1 disabled:opacity-50"
                     >
                       Cancel
                     </button>

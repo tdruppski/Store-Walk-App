@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 
-// Preview page — shows all UI screens with mock data, no auth required.
-// Remove this file before deploying to production.
+// Preview page — shows all UI screens with mock data.
+// Requires authentication to prevent unauthorized access.
 
 const mockWalks = [
   {
@@ -313,7 +315,20 @@ function DetailScreen() {
 }
 
 export default function PreviewPage() {
+  const { data: session, status } = useSession();
   const [screen, setScreen] = useState("home");
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    redirect("/login");
+  }
 
   return (
     <div className="bg-gray-50 text-gray-900 min-h-screen pt-10 pb-20">

@@ -32,24 +32,52 @@ alter table walks enable row level security;
 alter table walk_images enable row level security;
 
 -- Policies: users can only see their own data
--- (using anon key with user_id passed from the app)
+-- Note: when using service_role key from the server, RLS is bypassed.
+-- These policies protect against direct client-side access.
 create policy "Users can read own walks"
-  on walks for select using (true);
+  on walks for select using (user_id = current_setting('request.jwt.claims', true)::json->>'sub');
 
 create policy "Users can insert walks"
-  on walks for insert with check (true);
+  on walks for insert with check (user_id = current_setting('request.jwt.claims', true)::json->>'sub');
 
 create policy "Users can update own walks"
-  on walks for update using (true);
+  on walks for update using (user_id = current_setting('request.jwt.claims', true)::json->>'sub');
 
 create policy "Users can read walk images"
-  on walk_images for select using (true);
+  on walk_images for select using (
+    walk_id in (select id from walks where user_id = current_setting('request.jwt.claims', true)::json->>'sub')
+  );
 
 create policy "Users can insert walk images"
-  on walk_images for insert with check (true);
+  on walk_images for insert with check (
+    walk_id in (select id from walks where user_id = current_setting('request.jwt.claims', true)::json->>'sub')
+  );
 
 create policy "Users can update walk images"
-  on walk_images for update using (true);
+  on walk_images for update using (
+    walk_id in (select id from walks where user_id = current_setting('request.jwt.claims', true)::json->>'sub')
+  );
+
+-- Trigger to automatically keep image_count in sync
+create or replace function update_walk_image_count()
+returns trigger as $$
+begin
+  if TG_OP = 'INSERT' then
+    update walks set image_count = (
+      select count(*) from walk_images where walk_id = NEW.walk_id
+    ) where id = NEW.walk_id;
+  elsif TG_OP = 'DELETE' then
+    update walks set image_count = (
+      select count(*) from walk_images where walk_id = OLD.walk_id
+    ) where id = OLD.walk_id;
+  end if;
+  return null;
+end;
+$$ language plpgsql;
+
+create trigger walk_images_count_trigger
+  after insert or delete on walk_images
+  for each row execute function update_walk_image_count();
 
 -- Create storage bucket for walk images
 -- (Run this separately in Supabase Dashboard > Storage > New Bucket)

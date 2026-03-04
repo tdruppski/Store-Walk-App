@@ -118,8 +118,9 @@ export default function WalkDetailPage() {
   const handleAIUpdate = async (
     imageId: string,
     updatedData: ShelfAnalysis
-  ) => {
-    // Save edited AI data back to the database
+  ): Promise<boolean> => {
+    // Optimistically update state
+    const previousWalk = walk;
     setWalk((prev) => {
       if (!prev) return prev;
       return {
@@ -130,12 +131,22 @@ export default function WalkDetailPage() {
       };
     });
 
-    // Persist to server (fire and forget)
-    fetch(`/api/process/update`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imageId, aiData: updatedData }),
-    }).catch(console.error);
+    try {
+      const res = await fetch(`/api/process/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageId, aiData: updatedData }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to save changes");
+      }
+      return true;
+    } catch {
+      // Revert optimistic update on failure
+      setWalk(previousWalk);
+      return false;
+    }
   };
 
   const handleExportSheets = async () => {

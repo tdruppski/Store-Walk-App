@@ -27,10 +27,21 @@ function getAuthClient() {
     );
   }
 
-  const parsed = JSON.parse(credentials);
+  let parsed;
+  try {
+    parsed = JSON.parse(credentials);
+  } catch {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_KEY contains invalid JSON. Ensure the entire JSON key is on a single line."
+    );
+  }
+
   const auth = new google.auth.GoogleAuth({
     credentials: parsed,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    scopes: [
+      "https://www.googleapis.com/auth/spreadsheets",
+      "https://www.googleapis.com/auth/drive",
+    ],
   });
 
   return auth;
