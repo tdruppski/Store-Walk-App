@@ -1,22 +1,25 @@
 import { google } from "googleapis";
 
-interface ImageRow {
-  imageName: string;
-  capturedAt: string;
+interface ProductRow {
+  productName: string;
+  brand: string;
+  price: string;
+  size: string;
+  category: string;
+  shelfPosition: string;
+  notes: string;
+  imageNumber: number;
   latitude: string;
   longitude: string;
-  notes: string;
-  detectedObjects: string;
-  detectedPrices: string;
-  sceneLabels: string;
-  fullText: string;
 }
 
-interface ExportData {
+export interface ExportData {
   storeName: string;
   walkDate: string;
   walkNotes: string;
-  images: ImageRow[];
+  totalImages: number;
+  storeSection: string;
+  products: ProductRow[];
 }
 
 function getAuthClient() {
@@ -27,10 +30,21 @@ function getAuthClient() {
     );
   }
 
-  const parsed = JSON.parse(credentials);
+  let parsed;
+  try {
+    parsed = JSON.parse(credentials);
+  } catch {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_KEY contains invalid JSON. Ensure the entire JSON key is on a single line."
+    );
+  }
+
   const auth = new google.auth.GoogleAuth({
     credentials: parsed,
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    scopes: [
+      "https://www.googleapis.com/auth/spreadsheets",
+      "https://www.googleapis.com/auth/drive",
+    ],
   });
 
   return auth;
@@ -53,7 +67,7 @@ export async function exportToGoogleSheets(
       sheets: [
         {
           properties: {
-            title: "Walk Data",
+            title: "Products",
             gridProperties: { frozenRowCount: 1 },
           },
         },
@@ -63,55 +77,57 @@ export async function exportToGoogleSheets(
 
   const spreadsheetId = spreadsheet.data.spreadsheetId!;
 
-  // 2. Build the data rows
+  // 2. Build product-level rows
   const headers = [
+    "Product Name",
+    "Brand",
+    "Price",
+    "Size",
+    "Category",
+    "Shelf Position",
+    "Notes",
     "Image #",
-    "Captured At",
     "Latitude",
     "Longitude",
-    "Notes",
-    "Detected Objects",
-    "Prices Found",
-    "Scene Labels",
-    "Full OCR Text",
   ];
 
-  const rows = data.images.map((img, index) => [
-    String(index + 1),
-    img.capturedAt,
-    img.latitude,
-    img.longitude,
-    img.notes,
-    img.detectedObjects,
-    img.detectedPrices,
-    img.sceneLabels,
-    img.fullText,
+  const rows = data.products.map((p) => [
+    p.productName,
+    p.brand,
+    p.price,
+    p.size,
+    p.category,
+    p.shelfPosition,
+    p.notes,
+    String(p.imageNumber),
+    p.latitude,
+    p.longitude,
   ]);
 
-  // 3. Add summary row at top, then headers, then data
+  // 3. Summary rows at top, then headers, then data
   const summaryRows = [
-    ["Store Walk Report"],
+    ["Store Walk — Product Data"],
     ["Store:", data.storeName],
     ["Date:", data.walkDate],
     ["Notes:", data.walkNotes || ""],
-    ["Total Images:", String(data.images.length)],
+    ["Images Captured:", String(data.totalImages)],
+    ["Products Found:", String(data.products.length)],
+    ...(data.storeSection ? [["Store Section:", data.storeSection]] : []),
     [], // blank row
   ];
 
   const allRows = [...summaryRows, headers, ...rows];
 
-  // 4. Write data to the sheet
+  // 4. Write data
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: "Walk Data!A1",
+    range: "Products!A1",
     valueInputOption: "RAW",
-    requestBody: {
-      values: allRows,
-    },
+    requestBody: { values: allRows },
   });
 
-  // 5. Format the header row (bold, background color)
-  const headerRowIndex = summaryRows.length; // 0-indexed row where headers are
+  // 5. Format
+  const headerRowIndex = summaryRows.length;
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId,
     requestBody: {
@@ -173,7 +189,7 @@ export async function exportToGoogleSheets(
     },
   });
 
-  // 6. Share with the user if email provided
+  // 6. Share with the user
   if (shareWithEmail) {
     await drive.permissions.create({
       fileId: spreadsheetId,
@@ -199,13 +215,44 @@ export function buildExportData(walk: {
     longitude?: number;
     notes?: string;
     ai_data?: {
-      detectedObjects?: Array<{ name: string; confidence: number }>;
-      pricesTags?: Array<{ text: string }>;
-      labels?: Array<{ name: string; confidence: number }>;
-      fullText?: string;
+      products?: Array<{
+        name: string;
+        brand: string;
+        price: string;
+        size: string;
+        category: string;
+        shelfPosition: string;
+        notes: string;
+      }>;
+      storeSection?: string;
     };
   }>;
 }): ExportData {
+  const products: ProductRow[] = [];
+  let storeSection = "";
+
+  walk.images.forEach((img, imgIndex) => {
+    if (img.ai_data?.storeSection && !storeSection) {
+      storeSection = img.ai_data.storeSection;
+    }
+
+    const imgProducts = img.ai_data?.products || [];
+    for (const p of imgProducts) {
+      products.push({
+        productName: p.name || "",
+        brand: p.brand || "",
+        price: p.price || "",
+        size: p.size || "",
+        category: p.category || "",
+        shelfPosition: p.shelfPosition || "",
+        notes: p.notes || "",
+        imageNumber: imgIndex + 1,
+        latitude: img.latitude?.toFixed(6) || "",
+        longitude: img.longitude?.toFixed(6) || "",
+      });
+    }
+  });
+
   return {
     storeName: walk.store_name,
     walkDate: new Date(walk.started_at).toLocaleDateString("en-US", {
@@ -214,21 +261,8 @@ export function buildExportData(walk: {
       day: "numeric",
     }),
     walkNotes: walk.notes || "",
-    images: walk.images.map((img) => ({
-      imageName: "",
-      capturedAt: new Date(img.created_at).toLocaleString("en-US"),
-      latitude: img.latitude?.toFixed(6) || "",
-      longitude: img.longitude?.toFixed(6) || "",
-      notes: img.notes || "",
-      detectedObjects:
-        img.ai_data?.detectedObjects
-          ?.map((o) => `${o.name} (${o.confidence}%)`)
-          .join(", ") || "",
-      detectedPrices:
-        img.ai_data?.pricesTags?.map((p) => p.text).join(", ") || "",
-      sceneLabels:
-        img.ai_data?.labels?.map((l) => l.name).join(", ") || "",
-      fullText: img.ai_data?.fullText || "",
-    })),
+    totalImages: walk.images.length,
+    storeSection,
+    products,
   };
 }

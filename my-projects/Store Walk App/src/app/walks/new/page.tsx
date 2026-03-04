@@ -75,8 +75,8 @@ export default function NewWalkPage() {
       if (!walkRes.ok) throw new Error("Failed to create walk");
       const walk = await walkRes.json();
 
-      // 2. Upload each image
-      for (const image of images) {
+      // 2. Upload all images in parallel
+      const uploadPromises = images.map((image) => {
         const formData = new FormData();
         formData.append("file", image.file);
         formData.append("walkId", walk.id);
@@ -85,11 +85,15 @@ export default function NewWalkPage() {
           formData.append("longitude", String(image.longitude));
         if (image.notes) formData.append("notes", image.notes);
 
-        await fetch("/api/uploads", {
+        return fetch("/api/uploads", {
           method: "POST",
           body: formData,
+        }).then((res) => {
+          if (!res.ok) throw new Error("Failed to upload image");
         });
-      }
+      });
+
+      await Promise.all(uploadPromises);
 
       // 3. Navigate to the walk detail page
       router.push(`/walks/${walk.id}`);

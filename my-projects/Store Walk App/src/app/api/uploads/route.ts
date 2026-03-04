@@ -72,16 +72,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Update image count on the walk
-  const { count } = await supabase
-    .from("walk_images")
-    .select("*", { count: "exact", head: true })
-    .eq("walk_id", walkId);
-
-  await supabase
-    .from("walks")
-    .update({ image_count: count ?? 1 })
-    .eq("id", walkId);
-
+  // image_count is updated automatically via database trigger
   return NextResponse.json(data);
 }
